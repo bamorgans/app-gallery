@@ -64,7 +64,8 @@
   },
   "builds": {
     "added": "2026-11-28",
-    "version": "V00.01.001",
-    "hash": "227eb5fedb81"
+    "version": "V00.01.002",
+    "hash": "e241816cec82",
+    "updated": "2026-11-29"
   }
 }
