@@ -156,6 +156,14 @@
   .empty { color: var(--muted); padding: 32px 0; }
   footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
   footer a { color: inherit; }
+
+  /* Remote and arrow-key use (html.kbd-nav, set by the first arrow press):
+     a focus ring that reads from across a room. The card grows a little so
+     the focused app stands out from its neighbours. */
+  html.kbd-nav :focus-visible { outline-width: 4px; outline-offset: 3px; }
+  html.kbd-nav .card:focus-within { outline-width: 4px; outline-offset: 3px; transform: scale(1.03); }
+  html.kbd-nav .card:focus-within h2 a { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { html.kbd-nav .card:focus-within { transform: none; } }
 </style>
 </head>
 <body>
@@ -262,7 +270,7 @@
       el("div", { className: "foot" },
         el("div", { className: "tags" }, ...(app.tags || []).map(t => el("span", { className: "tag" }, t))),
         el("div", { className: "links" },
-          IOS ? installButton(app) : downloadLink(app),
+          IOS ? installButton(app) : TV ? "" : downloadLink(app),
           app.source ? el("a", { href: app.source, target: "_blank", rel: "noopener" }, "Source") : ""
         )
       )
@@ -309,6 +317,11 @@
   // it away.
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // TV browsers (Fire TV's Silk, Sony and other Android/Google TVs, Samsung,
+  // LG) refuse the in-memory file the Download link saves, reporting that the
+  // download isn't available, and have nowhere to open it anyway, so TVs get
+  // no Download link.
+  const TV = /\bAFT\w*|BRAVIA|GoogleTV|Android ?TV|SMART-?TV|SmartTV|Tizen|Web0S|webOS|CrKey|\bTV\b/i.test(navigator.userAgent);
   const dialog = document.getElementById("install");
   document.getElementById("install-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
@@ -380,8 +393,11 @@
   // and again whenever a refresh brings a different list; the chosen filter,
   // category and search survive it.
   function render() {
+    // Rebuilding the cards would drop the focus a remote user is resting on.
+    const focused = document.activeElement?.closest?.(".card")?.querySelector("h2 a")?.getAttribute("href");
     cards = apps.map(card);
     grid.replaceChildren(...cards);
+    if (focused) [...grid.querySelectorAll(".card h2 a")].find((x) => x.getAttribute("href") === focused)?.focus({ preventScroll: true });
     for (const chip of chips) {
       const n = chip.querySelector(".n");
       if (n) n.textContent = apps.filter(SHOWS[chip.dataset.show]).length;
@@ -453,8 +469,131 @@
     if (!document.hidden && Date.now() - lastChecked > 60000) refresh({ quiet: true });
   });
 
+  // ---- TV remote and arrow keys ----
+  // TV browsers give the page only the D-pad (arrow keys), OK (Enter), Back
+  // and sometimes Menu, and most have no spatial navigation of their own, so
+  // the arrows move focus to the nearest control in that direction. Enter
+  // needs nothing extra: links and buttons activate on it natively. Volume
+  // and mute never reach a web page (the TV handles them before the
+  // browser), so they're deliberately left alone.
+  //
+  // Each card is one stop, its title link, measured by the whole card so the
+  // grid moves in clean rows and columns. The card's Download and Source links
+  // stay on Tab only: as arrow stops they would sit between the cards and
+  // steal moves meant for the next app.
+  const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])";
+  // Some TV browsers send keyCode only, with key "Unidentified".
+  const KEYS = {
+    37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 13: "Enter",
+    27: "Escape", 4: "GoBack", 461: "GoBack", 10009: "GoBack", 93: "ContextMenu", 82: "ContextMenu",
+  };
+  const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  const BACK = ["Escape", "GoBack", "BrowserBack"];
+  const keyOf = (e) => (e.key && e.key !== "Unidentified" ? e.key : KEYS[e.keyCode] || "");
+
+  function stops() {
+    const scope = dialog.open ? dialog : document;
+    return [...scope.querySelectorAll(FOCUSABLE)].filter((x) =>
+      !x.closest(".links") && x.getClientRects().length && !x.closest("[hidden]"));
+  }
+  const box = (x) => (x.closest(".card") || x).getBoundingClientRect();
+
+  // The nearest stop whose centre lies in direction [dx, dy]; sideways
+  // distance counts double, so a stop straight ahead beats a closer one off
+  // to the side.
+  function moveFocus(key) {
+    const items = stops();
+    const cur = document.activeElement;
+    if (!items.includes(cur)) return focusStop(firstStop(items));
+    const [dx, dy] = DIRS[key];
+    const a = box(cur), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const x of items) {
+      if (x === cur) continue;
+      const b = box(x), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+      const along = (bx - ax) * dx + (by - ay) * dy;
+      if (along <= 1) continue;
+      const score = along + 2 * Math.abs((bx - ax) * dy + (by - ay) * dx);
+      if (score < bestScore) { best = x; bestScore = score; }
+    }
+    // At the top edge, Up scrolls back to the page's heading too.
+    if (!best && key === "ArrowUp") window.scrollTo({ top: 0, behavior: "smooth" });
+    focusStop(best);
+  }
+  function firstStop(items = stops()) {
+    return items.find((x) => x.closest(".card")) || items[0];
+  }
+  function focusStop(x) {
+    if (!x) return;
+    x.focus({ preventScroll: true });
+    (x.closest(".card") || x).scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }
+
+  // Inside the search box Left and Right move the caret until it reaches an
+  // end; Up and Down always leave. A select's arrows would change its value
+  // without opening it, so they move focus and OK opens the list instead.
+  function keepsArrow(t, key) {
+    if (t === q) {
+      if (key === "ArrowUp" || key === "ArrowDown") return false;
+      const atStart = q.selectionStart === 0 && q.selectionEnd === 0;
+      const atEnd = q.selectionStart === q.value.length;
+      return key === "ArrowLeft" ? !atStart : !atEnd;
+    }
+    return false;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = keyOf(e);
+    const t = e.target;
+    if (DIRS[key]) {
+      if (keepsArrow(t, key)) return;
+      e.preventDefault();
+      document.documentElement.classList.add("kbd-nav");
+      moveFocus(key);
+    } else if (key === "Enter") {
+      // OK in the search box jumps to the first matching app.
+      if (t === q) { e.preventDefault(); focusStop(firstStop()); }
+      else if (t === category) { e.preventDefault(); try { category.showPicker(); } catch { category.click(); } }
+    } else if (BACK.includes(key)) {
+      // Back closes the dialog, or clears a typed filter; otherwise it is
+      // left to the browser, which goes back as the user expects.
+      if (dialog.open) { e.preventDefault(); dialog.close(); }
+      else if (t === q && q.value) { e.preventDefault(); q.value = ""; filter(); }
+    } else if (key === "ContextMenu") {
+      // Menu jumps to the filter box, the quickest way to a named app.
+      e.preventDefault();
+      document.documentElement.classList.add("kbd-nav");
+      q.focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+  document.addEventListener("pointerdown", () => document.documentElement.classList.remove("kbd-nav"));
+  // The dialog's own focus handling moves focus into it; closing it returns
+  // focus to what opened it.
+  dialog.addEventListener("close", () => { if (lastOpener?.isConnected) lastOpener.focus(); });
+  let lastOpener = null;
+  document.addEventListener("focusin", (e) => { if (!dialog.contains(e.target)) lastOpener = e.target; });
+
+  // Coming Back from an app, focus returns to its card instead of starting
+  // over from the top. The card's URL is kept for this tab only.
+  grid.addEventListener("click", (e) => {
+    const a = e.target.closest(".card h2 a");
+    if (a) try { sessionStorage.setItem("gallery:lastApp", a.getAttribute("href")); } catch {}
+  });
+  function restoreFocus() {
+    let href = null;
+    try { href = sessionStorage.getItem("gallery:lastApp"); } catch {}
+    const a = href && [...grid.querySelectorAll(".card h2 a")].find((x) => x.getAttribute("href") === href);
+    if (a && !a.closest("[hidden]")) focusStop(a);
+    else if (TV) focusStop(firstStop());
+    if (TV) document.documentElement.classList.add("kbd-nav");
+  }
+  window.addEventListener("pageshow", (e) => { if (e.persisted) restoreFocus(); });
+
   load(window.APPS || []);
   render();
+  restoreFocus();
   if (location.protocol !== "file:") refresh({ quiet: true });
 </script>
 </body>
