@@ -58,13 +58,13 @@
       "multiview"
     ],
     "added": "2026-11-24",
-    "hash": "335dd98e2056",
-    "updated": "2026-12-05"
+    "hash": "a5bfc26bb6de",
+    "updated": "2026-12-08"
   },
   "builds": {
     "added": "2026-11-28",
-    "version": "V00.02.001",
-    "hash": "d95804eb6e2b",
-    "updated": "2026-12-01"
+    "version": "V00.02.002",
+    "hash": "c02367296261",
+    "updated": "2026-12-08"
   }
 }
