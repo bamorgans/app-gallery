@@ -49,7 +49,7 @@
     "added": "2026-11-24"
   },
   "multivue": {
-    "description": "Watch up to four videos, pictures and web pages at once in your browser, follow the NFL with Gridiron, or control the MultiVue TV app from a phone, tablet or browser.",
+    "description": "Watch up to four videos, pictures and web pages at once in your browser, follow the NFL, or control the MultiVue TV app from a phone, tablet or browser.",
     "accent": "#0B0F17",
     "tags": [
       "football",
@@ -58,7 +58,7 @@
       "multiview"
     ],
     "added": "2026-11-24",
-    "hash": "6e8bfbc99e74",
+    "hash": "d370dbca3d94",
     "updated": "2026-12-10"
   },
   "builds": {
