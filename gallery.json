@@ -66,5 +66,17 @@
     "version": "V00.02.002",
     "hash": "c02367296261",
     "updated": "2026-12-08"
+  },
+  "phem": {
+    "description": "Boot your own Palm OS ROM in the browser and run classic Palm apps, with installable PRC/PDB files and backups.",
+    "accent": "#1A3A4A",
+    "tags": [
+      "emulator",
+      "palm",
+      "retro"
+    ],
+    "added": "2026-12-29",
+    "version": "V00.01.001",
+    "hash": "98cdda8efa7f"
   }
 }

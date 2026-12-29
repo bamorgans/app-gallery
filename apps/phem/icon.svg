@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="PHEM Web">
+  <rect width="180" height="180" fill="#1A3A4A"/>
+  <rect x="46" y="14" width="88" height="152" rx="14" fill="#C4C8CC"/>
+  <rect x="56" y="26" width="68" height="74" rx="3" fill="#3C4438"/>
+  <rect x="60" y="30" width="60" height="66" rx="2" fill="#A9B59A"/>
+  <rect x="66" y="38" width="30" height="8" rx="1" fill="#1D2416"/>
+  <path d="M66 54h48M66 64h48M66 74h48M66 84h48" stroke="#1D2416" stroke-width="3"/>
+  <rect x="56" y="106" width="68" height="22" rx="3" fill="#D6DBCE"/>
+  <path d="M70 121l12-10 12 10" fill="none" stroke="#3C4336" stroke-width="3"/>
+  <circle cx="64" cy="145" r="7" fill="#2C2E31"/><circle cx="82" cy="145" r="7" fill="#2C2E31"/>
+  <circle cx="98" cy="145" r="7" fill="#2C2E31"/><circle cx="116" cy="145" r="7" fill="#2C2E31"/>
+</svg>
